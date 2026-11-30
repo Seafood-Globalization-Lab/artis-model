@@ -23,5 +23,27 @@ jobs:
           pixi-version: latest
           cache: true
 
-      - name: Run tasks
+      - name: Run install-extras
+        run: pixi run install-extras
+        
+      - name: Run install
         run: pixi run install
+        
+      - name: Run py-check
+        run: pixi run py-check
+        
+      - name: Run setup
+        run: pixi run setup
+        
+      - name: Run clean-inputs
+        run: pixi run clean-inputs
+        
+      - name: Run check
+        run: pixi run dev.tasks.check
+
+      - name: Run tests
+        run: pixi run dev.tasks.test
+      
+        
+
+      
