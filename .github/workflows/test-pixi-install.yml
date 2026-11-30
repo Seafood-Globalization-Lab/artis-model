@@ -1,0 +1,27 @@
+name: pixi-install
+
+on:
+  push:
+    branches: [feature/pixi]
+  workflow_dispatch:
+   
+
+jobs:
+  pixi-install:
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: latest
+          cache: true
+
+      - name: Run tasks
+        run: pixi run install
