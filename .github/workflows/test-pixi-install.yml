@@ -42,14 +42,14 @@ jobs:
       - name: Run setup
         run: pixi run setup
         
-      - name: Run clean-inputs
-        run: pixi run clean-inputs
-        
       - name: Run check
         run: pixi run dev.tasks.check
 
       - name: Run tests
         run: pixi run dev.tasks.test
+
+      - name: Run clean-inputs
+        run: pixi run clean-inputs
       
         
 
