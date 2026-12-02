@@ -109,17 +109,21 @@ PATTERN_BINOMIAL <- stringr::regex("[A-Z][a-z]+\\s+(?:spp\\.|[a-z]+(?:-[a-z]+)?)
 #'   scientific names. Must be a single string naming an existing column.
 #'
 #' @return
-#' The input `df` with one additional list-column named `<col>_scinames`
-#' (e.g. `"hs6_desc_scinames"` when `col = "hs6_desc"`). Each element of the
-#' list-column is a `character` vector of extracted taxonomic names for that row.
-#' Rows with no matches return `character(0)`. Returned invisibly.
+#' The input `df` with one additional character column named `<col>_scinames`
+#' (e.g. `"hs6_desc_scinames"` when `col = "hs6_desc"`). Each element is a
+#' semicolon-separated string of extracted taxonomic names for that row (e.g.
+#' `"Salmo salar"` or `"Salmonidae;Salmo salar;Salmo trutta"`). Rows with no
+#' matches return `NA_character_`. Returned invisibly.
 #'
 #' @note
 #' Genus-level names with trailing `spp.` are retained as-is (e.g.
 #' `"Penaeus spp."`), not stripped to just the genus. Rows where `col` is `NA`
-#' return `character(0)` silently — no warning is emitted. The typo
+#' return `NA_character_` silently — no warning is emitted. The typo
 #' `Huchohucho` (should be `Hucho hucho`) will not match the binomial regex and
-#' is silently skipped; typo correction is an upstream concern.
+#' is silently skipped; typo correction is an upstream concern. This is a
+#' breaking change from the previous list-column output; downstream code that
+#' used `unnest()` or `sapply(x, paste, collapse = ";")` on the result should
+#' be updated to work with the character column directly.
 #'
 #'
 #' @importFrom stringr str_extract_all str_replace_all str_match_all
@@ -143,7 +147,10 @@ extract_scinames <- function(df, col) {
   }
 
   # Extract scinames for each row --------------------------
-  df[[paste0(col, "_scinames")]] <- purrr::map(df[[col]], .extract_taxa_from_string)
+  df[[paste0(col, "_scinames")]] <- purrr::map_chr(df[[col]], function(x) {
+    matches <- .extract_taxa_from_string(x)
+    if (length(matches) == 0L) NA_character_ else paste(matches, collapse = ";")
+  })
 
   invisible(df)
 }

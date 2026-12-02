@@ -13,10 +13,11 @@ extract_scinames(df, col)
 scientific names. Must be a single string naming an existing column.}
 }
 \value{
-The input \code{df} with one additional list-column named \verb{<col>_scinames}
-(e.g. \code{"hs6_desc_scinames"} when \code{col = "hs6_desc"}). Each element of the
-list-column is a \code{character} vector of extracted taxonomic names for that row.
-Rows with no matches return \code{character(0)}. Returned invisibly.
+The input \code{df} with one additional character column named \verb{<col>_scinames}
+(e.g. \code{"hs6_desc_scinames"} when \code{col = "hs6_desc"}). Each element is a
+semicolon-separated string of extracted taxonomic names for that row (e.g.
+\code{"Salmo salar"} or \code{"Salmonidae;Salmo salar;Salmo trutta"}). Rows with no
+matches return \code{NA_character_}. Returned invisibly.
 }
 \description{
 Scans a text column of an HS code description data frame and extracts all
@@ -55,7 +56,10 @@ Results from both tracks are combined and deduplicated per row.
 \note{
 Genus-level names with trailing \code{spp.} are retained as-is (e.g.
 \code{"Penaeus spp."}), not stripped to just the genus. Rows where \code{col} is \code{NA}
-return \code{character(0)} silently — no warning is emitted. The typo
+return \code{NA_character_} silently — no warning is emitted. The typo
 \code{Huchohucho} (should be \verb{Hucho hucho}) will not match the binomial regex and
-is silently skipped; typo correction is an upstream concern.
+is silently skipped; typo correction is an upstream concern. This is a
+breaking change from the previous list-column output; downstream code that
+used \code{unnest()} or \code{sapply(x, paste, collapse = ";")} on the result should
+be updated to work with the character column directly.
 }
