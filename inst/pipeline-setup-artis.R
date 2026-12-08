@@ -13,7 +13,8 @@ pak::repo_add(CRAN = "PPM@2026-06-21")
 # FIXIT: Future feature to update based on config file parameter
 if(lockfile_update){
   pak::lockfile_create(
-    pkg = ".",
+    # writes exact Github SHA for artis in lockfile
+    pkg = "Seafood-Globalization-Lab/artis-model@247-258-collect-raw-data",
     lockfile = "artis_pkg.lock",
     dependencies = TRUE
   )
@@ -29,7 +30,7 @@ library(magrittr)
 source(system.file("00-local-machine-setup.R", package = "artis"))
 
 # define data collection functions
-source(system.file("setup_artis_functions.R", package = "artis"))
+source(system.file("pipeline_functions.R", package = "artis"))
 
 
 # Check connection -------------------------------------------------------
