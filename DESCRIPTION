@@ -28,8 +28,9 @@ URL: https://github.com/Seafood-Globalization-Lab/artis-model
 BugReports: 
     https://github.com/Seafood-Globalization-Lab/artis-model/issues
 Depends: 
-    R (>= 4.1.0)
+    R (>= 4.5.0)
 Imports:
+    arrow,
     aws.s3,
     cli,
     countrycode,
@@ -37,10 +38,12 @@ Imports:
     DBI,
     doParallel,
     dplyr,
+    duckdb,
     foreach,
     future,
     future.apply,
     glue,
+    lifecycle,
     magrittr,
     parallel,
     qs2,
