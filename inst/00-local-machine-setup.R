@@ -17,6 +17,7 @@ hs_versions <- c("96", "02", "07", "12", "17", "22")
 hs_editions <- c("1996", "2002", "2007", "2012", "2017", "2022")
 hs_chapters <- c(3, 5, 15, 16, 23)
 # Possible future parameter 
+pkg_repo_snapshot_date <- "PPM@2026-06-21"
 lockfile_update <- FALSE
 
 # Regex to filter to ARTIS-relevant HS codes (chapter 03, 05/0511, 16/1604/1605, 23/2301)
@@ -91,6 +92,25 @@ outdir_attribute <- file.path(outdir, "attribute_tables")
 outdir_sql <- file.path(outdir, "sql_database")
 
 
+# ARTIS lockfile and install ---------------------------------------------
+
+# make Posit package manager primary install repo (uses faster binaries)
+# @ snapshot date - hold all package versions to the "latest" version at this date
+# Think about updating this date, but a few months delayed from "today" to avoid release bugs
+pak::repo_add(CRAN =pkg_repo_snapshot_date)
+
+# FIXIT: Future feature to update based on config file parameter
+if(lockfile_update){
+  pak::lockfile_create(
+    # writes exact Github SHA for artis in lockfile
+    pkg = "Seafood-Globalization-Lab/artis-model@247-258-collect-raw-data",
+    lockfile = "artis_pkg.lock",
+    dependencies = TRUE
+  )
+}
+
+# Install all artis pkg dependencies exactly as pinned in the lockfile and building/install
+pak::lockfile_install(lockfile = "artis_pkg.lock")
 
 # CLI message to declare main model parameters -----------------------------
 cli::cli_verbatim("

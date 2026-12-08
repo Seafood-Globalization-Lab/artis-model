@@ -8,9 +8,12 @@
 #'   environment directory (e.g. a locally-mapped NAS or remote server volume).
 #'
 #' @return Character scalar. The validated `path_env`, returned unchanged on
-#'   success. Suitable for use as a sentinel target in a `targets` pipeline —
-#'   downstream targets can declare a dependency on this return value to ensure
-#'   the environment is accessible before they execute.
+#'   success. Intended for use as a sentinel target in a `targets` pipeline so
+#'   that downstream targets can declare a dependency on this return value.
+#'   Because this function checks live system state (directory mount) rather
+#'   than a trackable value, the corresponding `tar_target()` call should use
+#'   `cue = tar_cue(mode = "always")` to bypass targets caching and re-run the
+#'   check on every `tar_make()` invocation.
 #'
 #' @seealso
 #' * UW Connect VPN and server mapping instructions:

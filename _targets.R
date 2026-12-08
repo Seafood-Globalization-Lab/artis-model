@@ -7,6 +7,7 @@
 
 library(targets)
 library(magrittr)
+library(tarchetypes)
 
 # Run Local Machine Configuration (directory paths, parameters)
 source(system.file("00-local-machine-setup.R", package = "artis"))
@@ -20,21 +21,38 @@ tar_option_set(
 )
 
 # Run the R scripts in the R/ folder with your custom functions:
-tar_source("inst/pipeline_functions.R")
 # tar_source("other_functions.R") # Source other scripts as needed.
 
 # FIXIT set seed for targets?
-tar_option_set(seed = 2048)
+#tar_option_set(seed = 2048)
 
 # Replace the target list below with your own:
 list(
   tar_target(
-    name = data,
-    command = tibble(x = rnorm(100), y = rnorm(100))
-    # format = "qs" # Efficient storage for general data objects.
+    name = artis_env,
+    command = check_artis_env(
+      path_env = path_env
+    ),
+    cue = tar_cue(mode = "always")
   ),
   tar_target(
-    name = model,
-    command = coefficients(lm(y ~ x, data = data))
+    name = artis_dirs,
+    command = setup_artis_dirs(c(
+      datadir,
+      outdir,
+      outdir_quadprog,
+      outdir_cvxopt,
+      outdir_snet,
+      outdir_attribute,
+      outdir_sql
+    ))
+  ),
+  tar_target(
+    name = df_years,
+    command = build_df_years(
+      hs_versions,
+      hs_editions,
+      max_year
+    )
   )
 )
