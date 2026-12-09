@@ -1,54 +1,53 @@
-#' Rebuild FAO Global Production Data from 2023 Format
+#' Rebuild FAO Global Production data from 2023 zip format
 #'
 #' Processes FAO Global Fisheries Production data from the 2023 zip file format,
-#' extracting and joining time series data with code list files to create a 
-#' standardized production dataset compatible with ARTIS model workflows. Can be used for 
-#' other FAO production data releases with the same file structure.
+#' extracting and joining time series data with code list files to produce a
+#' standardized production dataset compatible with ARTIS model workflows. Can be
+#' used for other FAO production data releases with the same file structure.
 #'
-#' @param datadir Character string. Path to the directory containing the FAO zip file.
-#' @param filename Character string. Name of the FAO zip file to process. Works if .zip removed and exoabded folder exists with the same name (e.g., "GlobalProduction_2026.1.0.zip").
+#' @details
+#' ## Data structure processing
 #'
-#' @return A data frame containing cleaned and standardized FAO production data with columns:
-#'   \itemize{
-#'     \item country - Country UN code
-#'     \item isscaap_group - ISSCAAP group name in English
-#'     \item quantity - Production quantity value
-#'     \item year - Production year
-#'     \item prod_method - Production source detail code
-#'     \item habitat - Inland/marine group classification
-#'   }
+#' The function reads a Data Structure Definition (DSD) file from the zip
+#' archive to understand the organization of the time series data. Each row in
+#' the DSD describes how a time series column should be joined with a
+#' corresponding code list (CL) file.
 #'
-#' @details 
-#' This function performs the following operations:
-#' \itemize{
-#'   \item Unzips the FAO data archive if not already extracted
-#'   \item Reads the Data Structure Definition (DSD) file to understand data organization
-#'   \item Processes concept IDs and code IDs for proper column mapping
-#'   \item Iteratively joins time series data with corresponding code list files
-#'   \item Standardizes column names to match ARTIS 2020 data structure
-#'   \item Converts "MEASURE" to "UNIT_CODE" and "STAUS" to "SYMBOL" for compatibility
-#' }
-#' 
-#' The function handles factor/character conversions during joins and renames
-#' columns to maintain consistency with existing ARTIS model code developed for 2020 data.
+#' ## Column name standardization
 #'
-#' @note This function expects the FAO zip file to contain:
-#' \itemize{
-#'   \item A DSD.xlsx file describing the data structure
-#'   \item A time series CSV file containing production quantities
-#'   \item Multiple code list (CL) files for joining classification data
-#' }
+#' Column names are standardized to match the ARTIS 2020 data structure:
 #'
-#' @examples
-#' \dontrun{
-#' # Process FAO 2023 production data
-#' fao_data <- rebuild_fao_2023_dat(
-#'   datadir = "path/to/fao/data",
-#'   filename = "GlobalProduction_2023_1.0.0.zip"
-#' )
-#' }
+#' * `MEASURE` → `UNIT_CODE`
+#' * `STAUS` → `SYMBOL`
 #'
-#' @seealso [rebuild_fao_2022_dat()] for the superseded 2022 format version.
+#' Factor/character conversions are handled during joins and all column names
+#' are lowercased for consistency.
+#'
+#' @param file_path Character. Full path to the FAO Global Production zip file
+#'   (e.g. `"path/to/GlobalProduction_2026.1.0.zip"`). If the zip has already
+#'   been extracted to a folder with the same base name, extraction is skipped.
+#'
+#' @return
+#' A data frame of cleaned and standardized FAO production data. The output
+#' contains the following columns:
+#'
+#' * `country` — country UN code
+#' * `isscaap_group` — ISSCAAP group name in English
+#' * `quantity` — production quantity value
+#' * `year` — production year
+#' * `prod_method` — production source detail code
+#' * `habitat` — inland/marine group classification
+#'
+#' @note The function expects the FAO zip file to contain a `DSD.xlsx` file
+#'   describing the data structure, a time series CSV file containing production
+#'   quantities, and multiple code list (CL) files for joining classification
+#'   data.
+#'
+#'
+#'
+#' *Documentation generated with `claude-sonnet-4-5` using the
+#' [`roxygen2-function-documentation`](https://github.com/Seafood-Globalization-Lab/lab-genAI-toolbox/commit/6e040e1536d22424a2e776745471aacf9127a92b)
+#' skill (commit `6e040e1`).*
 #'
 #' @import dplyr
 #' @importFrom magrittr %>%
@@ -56,15 +55,15 @@
 #' @import stringr
 #' @export
 
-rebuild_fao_2023_dat <- function(datadir, filename) {
+rebuild_fao_2023_dat <- function(file_path) {
 
   # Get files ---------------------------------------------------------------
 
-  unzip_folder <- file.path(datadir, str_remove(filename, ".zip"))
+  unzip_folder <- str_remove(file_path, ".zip")
   # Test if file was already unzipped
   if (dir.exists(unzip_folder) == FALSE) {
     unzip(
-      zipfile = file.path(datadir, filename),
+      zipfile = file.path(file_path),
       exdir = unzip_folder,
       overwrite = TRUE
     )

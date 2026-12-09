@@ -20,9 +20,8 @@
 #' @param overwrite Logical. If `TRUE`, re-download and overwrite an existing
 #'   zip file. Defaults to `FALSE`.
 #'
-#' @return Character scalar. The full file path to the downloaded zip archive.
-#'   Returned whether the file was freshly downloaded or already existed on
-#'   disk. Suitable for use as a file target in a `targets` pipeline.
+#' @return Character scalar. The full file path to the downloaded zip archive,
+#'   whether the file was freshly downloaded or already existed on disk.
 #'
 #' @seealso
 #' * FAO Global Production collection page:
@@ -43,7 +42,7 @@ collect_fao_prod_data <- function(outdir, version, overwrite = FALSE) {
   # Construct paths and URL -------------------------------------------------
 
   filename  <- glue::glue("GlobalProduction_{version}.zip")
-  dest_file <- file.path(outdir, filename)
+  path_fao_prod_raw <- file.path(outdir, filename)
   url       <- glue::glue("https://www.fao.org/fishery/static/Data/{filename}")
 
   # Guard: outdir must exist ------------------------------------------------
@@ -56,16 +55,16 @@ collect_fao_prod_data <- function(outdir, version, overwrite = FALSE) {
 
   # Guard: skip if file already exists --------------------------------------
 
-  if (file.exists(dest_file)) {
+  if (file.exists(path_fao_prod_raw)) {
     if (!overwrite) {
       cli::cli_alert_info(
         "FAO production zip already exists — skipping download. \\
-        Set {.arg overwrite = TRUE} to re-download. {.file {dest_file}}"
+        Set {.arg overwrite = TRUE} to re-download. {.file {path_fao_prod_raw}}"
       )
-      return(dest_file)
+      return(path_fao_prod_raw)
     }
     cli::cli_alert_warning(
-      "Overwriting existing FAO production zip: {.file {dest_file}}"
+      "Overwriting existing FAO production zip: {.file {path_fao_prod_raw}}"
     )
   }
 
@@ -74,7 +73,7 @@ collect_fao_prod_data <- function(outdir, version, overwrite = FALSE) {
   cli::cli_alert_info("Downloading FAO Global Production {.val {version}} from {.url {url}}")
 
   tryCatch(
-    utils::download.file(url, destfile = dest_file, mode = "wb", quiet = FALSE),
+    utils::download.file(url, destfile = path_fao_prod_raw, mode = "wb", quiet = FALSE),
     error = function(e) {
       cli::cli_abort(
         c(
@@ -88,16 +87,16 @@ collect_fao_prod_data <- function(outdir, version, overwrite = FALSE) {
 
   # Verify download ---------------------------------------------------------
 
-  if (!file.exists(dest_file) || file.size(dest_file) == 0) {
+  if (!file.exists(path_fao_prod_raw) || file.size(path_fao_prod_raw) == 0) {
     cli::cli_abort(
-      "Download completed but output file is missing or empty: {.file {dest_file}}"
+      "Download completed but output file is missing or empty: {.file {path_fao_prod_raw}}"
     )
   }
 
-  size_mb <- round(file.size(dest_file) / 1e6, 1)
+  size_mb <- round(file.size(path_fao_prod_raw) / 1e6, 1)
   cli::cli_alert_success(
-    "Downloaded FAO Global Production {.val {version}} ({size_mb} MB) to {.file {dest_file}}"
+    "Downloaded FAO Global Production {.val {version}} ({size_mb} MB) to {.file {path_fao_prod_raw}}"
   )
 
-  dest_file
+  path_fao_prod_raw
 }

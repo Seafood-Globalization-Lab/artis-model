@@ -15,7 +15,7 @@ source(system.file("00-local-machine-setup.R", package = "artis"))
 # Set target options:
 tar_option_set(
   # Packages that your targets need for their tasks.
-  packages = c("cli", "dplyr", "glue", "purrr", "tools", "utils", "artis"), 
+  packages = c("artis"), 
   # "tell {targets} to dive into the environments of listed packages and reproducibly track all the objects and datasets as if they were part of the global environment"
   imports = c("artis")
 )
@@ -53,6 +53,21 @@ list(
       hs_versions,
       hs_editions,
       max_year
+    )
+  ),
+  tar_target(
+    name = path_fao_prod_zip,
+    command = collect_fao_prod_data(
+      outdir = path_fao_prod_raw,
+      version = fao_prod_version,
+      overwrite = FALSE
+    ),
+    format = "file"
+  ),
+  tar_target(
+    name = rebuilt_fao_prod,
+    command = rebuild_fao_2023_dat(
+      file_path = path_fao_prod_zip
     )
   )
 )

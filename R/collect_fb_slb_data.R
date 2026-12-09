@@ -82,8 +82,6 @@ collect_fb_slb_data <- function(parent_outdir) {
   cli::cli_alert_success("Finished - new data dir {.file {outdir}}")
 
   # Return output directory path
-  # FIXIT: This doesn't make sense to run this whole cleaning script to just output a path?
-  # could separate out and return a success message instead - AM 2026-06-09
   return(outdir)
 
 }
