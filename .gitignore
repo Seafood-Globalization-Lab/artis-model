@@ -29,3 +29,5 @@ README_files/*
 *_files
 .Renviron
 *.parquet
+_targets/
+.vscode/

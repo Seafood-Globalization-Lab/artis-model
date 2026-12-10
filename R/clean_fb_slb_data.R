@@ -31,7 +31,7 @@ clean_fb_slb_data <- function(parent_outdir) {
   # Check if fb_slb_dir is valid
   if (is.na(fb_slb_dir)) {
     cli::cli_abort(c(
-      "x" = "No fishbase_sealifebase directory found in {.file {path_fb_slb}}",
+      "x" = "No fishbase_sealifebase directory found in {.file {parent_outdir}}",
       "i" = "Set {.code need_new_fb_slb = TRUE} in {.file 00-local-machine-setup.R} to download new data",
       "i" = "OR ensure a fishbase_sealifebase_* directory exists"
     ))
