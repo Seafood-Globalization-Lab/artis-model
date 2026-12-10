@@ -150,11 +150,11 @@ rebuild_fao_2023_dat <- function(file_path) {
 
   # IMPORTANT: row ORDER (ABCDEF) in DSD file should match columns ABCDEF in time series for looping to work below
   # Change "Measure" to "Unit" and "Staus" to "Symbol" to match 2020 version
-  time_series_join <- time_series %>%
+  time_series_df <- time_series %>%
     rename("UNIT_CODE" = "MEASURE", "SYMBOL" = "STATUS") %>%
     # REORDER to match order of DSD rows
     select(all_of(ds$Concept_id))
-  names(time_series_join) <- tolower(names(time_series_join))
+  names(time_series_df) <- tolower(names(time_series_df))
 
   for (i in 1:nrow(ds)) {
     # TRUE/FALSE: is there a filename listed in Codelist_id?
@@ -191,24 +191,24 @@ rebuild_fao_2023_dat <- function(file_path) {
       # If needed, convert to from factor to character
       if (is.factor(cl_i[[merge_col]])) {
         cl_i[[merge_col]] <- as.character(cl_i[[merge_col]])
-        time_series_join[[names(time_series_join)[
+        time_series_df[[names(time_series_df)[
           i
-        ]]] <- as.character(time_series_join[[names(time_series_join)[i]]])
+        ]]] <- as.character(time_series_df[[names(time_series_df)[i]]])
       }
 
       # Merge by column name
-      # Note: the following code does not work: #time_series_join<-left_join(time_series, cl_i, by = c(names(time_series)[i] = merge_col))
+      # Note: the following code does not work: #time_series_df<-left_join(time_series, cl_i, by = c(names(time_series)[i] = merge_col))
       # To make the argument "by" dynamic for each loop, it should be formatted as a named character as shown below
-      firstname <- names(time_series_join)[i]
+      firstname <- names(time_series_df)[i]
       join_cols <- merge_col
       names(join_cols) <- firstname
-      time_series_join <- left_join(time_series_join, cl_i, by = join_cols)
+      time_series_df <- left_join(time_series_df, cl_i, by = join_cols)
 
       # Convert back to factor
-      if (is.character(time_series_join[[names(time_series_join)[i]]])) {
-        time_series_join[[names(time_series_join)[
+      if (is.character(time_series_df[[names(time_series_df)[i]]])) {
+        time_series_df[[names(time_series_df)[
           i
-        ]]] <- as.factor(time_series_join[[names(time_series_join)[i]]])
+        ]]] <- as.factor(time_series_df[[names(time_series_df)[i]]])
       }
     }
   } # end for i in nrow(ds)
@@ -216,7 +216,7 @@ rebuild_fao_2023_dat <- function(file_path) {
   # Match to ARTIS ----------------------------------------------------------
 
   # Clean up column names to match ARTIS code developed for 2020 data
-  time_series_join <- time_series_join %>%
+  time_series_df <- time_series_df %>%
     rename(
       country = country.un_code,
       isscaap_group = isscaap_group_en,
@@ -227,5 +227,5 @@ rebuild_fao_2023_dat <- function(file_path) {
       habitat = inlandmarine_group_en
     )
   
-  return(time_series_join)
+  return(time_series_df)
 }

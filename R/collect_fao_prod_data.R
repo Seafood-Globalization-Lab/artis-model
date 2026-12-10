@@ -98,5 +98,5 @@ collect_fao_prod_data <- function(outdir, version, overwrite = FALSE) {
     "Downloaded FAO Global Production {.val {version}} ({size_mb} MB) to {.file {path_fao_prod_raw}}"
   )
 
-  path_fao_prod_raw
+  return(path_fao_prod_raw)
 }

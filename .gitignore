@@ -30,3 +30,4 @@ README_files/*
 .Renviron
 *.parquet
 _targets/
+.vscode/
