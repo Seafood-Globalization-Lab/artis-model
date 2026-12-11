@@ -1,4 +1,4 @@
-# extract_common_names() — Extract Common Names from HS Description Columns
+# extract_common_names_wo_def() / extract_common_names_w_def() — Extract Common Names from HS Description Columns
 # artis package | R/extract_common_names.R
 
 
@@ -6,9 +6,8 @@
 
 ## Build a common name lookup from a taxa reference data frame.
 ## Returns a named list:
-##   phrases    — full CommonName strings (lowercased), sorted longest-first for
-##                greedy Pass 1 matching
-##   head_nouns — last word of each phrase, deduplicated, for Pass 2 fallback
+##   head_nouns — last word of each CommonName phrase, deduplicated, used for
+##                matching with singular/+s plural tolerance
 .build_common_name_lookup <- function(taxa_df) {
   stopwords <- c("nei", "and", "or", "of", "the", "in", "no")
 
@@ -19,15 +18,12 @@
   # Remove entries that are only stopwords or <= 2 characters
   phrases <- phrases[nchar(phrases) > 2L & !(phrases %in% stopwords)]
 
-  # Sort longest-first so greedy phrase matching prefers specificity
-  phrases <- phrases[order(nchar(phrases), decreasing = TRUE)]
-
-  # Extract last word (head noun) of each phrase for Pass 2
+  # Extract last word (head noun) of each phrase, deduplicated
   head_nouns <- stringr::str_extract(phrases, "\\w+$") |>
     unique() |>
     (\(x) x[!is.na(x) & nchar(x) > 2L & !(x %in% stopwords)])()
 
-  list(phrases = phrases, head_nouns = head_nouns)
+  list(head_nouns = head_nouns)
 }
 
 
@@ -38,58 +34,36 @@
 }
 
 
-## Apply two-pass common name matching to a single text string.
-## Pass 1: full-phrase matches (longest-first, word-boundary, case-insensitive)
-## Pass 2: head-noun fallback with singular/+s plural tolerance on remaining text
-## Returns a deduplicated character vector of lowercased matched terms,
-## or character(0) for NA or empty input.
+## Apply head-noun matching to a single text string.
+## Matches the last word of each CommonName phrase against the text with
+## singular/+s plural tolerance (e.g., "eel" matches "eels").
+## Returns a deduplicated character vector of lowercased matched terms as found
+## in the text, or character(0) for NA or empty input.
 .match_common_names <- function(text, lookup) {
   if (is.na(text) || nchar(trimws(text)) == 0L) return(character(0))
-  if (length(lookup$phrases) == 0L) return(character(0))
+  if (length(lookup$head_nouns) == 0L) return(character(0))
 
   text_lower <- stringr::str_to_lower(trimws(text))
 
-  # Pass 1: sequential full-phrase matching (longest first) --------------------------
-  # Phrases are pre-sorted longest-first; each match is removed from the working
-  # text before the next phrase is tested, preventing shorter phrases from
-  # double-matching within an already-matched longer phrase (e.g. "salmon"
-  # inside "atlantic salmon").
-  remaining <- text_lower
-  pass1_matches <- character(0)
-  for (phrase in lookup$phrases) {
-    pattern <- stringr::regex(
-      paste0("\\b", .regex_escape_cn(phrase), "\\b"),
+  # Head-noun matching with singular/+s plural tolerance --------------------------
+  matches <- purrr::map(lookup$head_nouns, function(noun) {
+    # Build both singular and +s plural variant patterns
+    noun_patterns <- paste0(
+      "\\b",
+      .regex_escape_cn(c(noun, paste0(noun, "s"))),
+      "\\b"
+    )
+    combined <- stringr::regex(
+      paste(noun_patterns, collapse = "|"),
       ignore_case = TRUE
     )
-    if (stringr::str_detect(remaining, pattern)) {
-      pass1_matches <- c(pass1_matches, phrase)
-      remaining <- stringr::str_remove_all(remaining, pattern)
-    }
-  }
+    m <- stringr::str_extract(text_lower, combined)
+    if (!is.na(m)) m else NULL
+  }) |>
+    purrr::compact() |>
+    unlist()
 
-  # Pass 2: head-noun fallback with plural tolerance --------------------------
-  pass2_matches <- character(0)
-  if (length(lookup$head_nouns) > 0L) {
-    pass2_matches <- purrr::map(lookup$head_nouns, function(noun) {
-      # Build both singular and +s plural variant patterns
-      noun_patterns <- paste0(
-        "\\b",
-        .regex_escape_cn(c(noun, paste0(noun, "s"))),
-        "\\b"
-      )
-      combined <- stringr::regex(
-        paste(noun_patterns, collapse = "|"),
-        ignore_case = TRUE
-      )
-      m <- stringr::str_extract(remaining, combined)
-      if (!is.na(m)) m else NULL
-    }) |>
-      purrr::compact() |>
-      unlist()
-  }
-
-  # Combine, lowercase, and deduplicate --------------------------
-  unique(stringr::str_to_lower(c(pass1_matches, pass2_matches)))
+  unique(stringr::str_to_lower(matches))
 }
 
 
@@ -108,33 +82,30 @@
 }
 
 
-## Apply Function 2 (all) logic to a single description string.
-## Handles both standalone (Type A) and parenthetical (Type B) descriptions,
-## including compound entries with multiple "name (sciname)" units.
+## Apply w_def logic to a single description string.
+## Processes only Type B descriptions (those with parenthetical content).
+## Extracts all pre-paren text segments and matches head nouns in each.
+## Handles compound entries with multiple "name (sciname)" units:
+##   - single: "Atlantic salmon (Salmo salar)" → "Atlantic salmon"
+##   - compound: "Tilapias (...), catfish (...)" → ["Tilapias", "catfish"]
+##   - commas inside parens: "Trout (Salmo trutta, ...)" → ["Trout"]
 ## Returns a semicolon-separated character string of matched names,
-## or NA_character_ when no matches are found.
-.extract_common_names_from_string_all <- function(text, lookup) {
+## or NA_character_ when no parens are present or no matches are found.
+.extract_common_names_from_string_w_def <- function(text, lookup) {
   if (is.na(text)) return(NA_character_)
 
-  if (!stringr::str_detect(text, "\\(")) {
-    # Type A: no parenthetical — scan the full description string
-    matches <- .match_common_names(text, lookup)
-  } else {
-    # Type B: has parenthetical — extract all pre-paren text segments.
-    # Pattern matches one or more non-paren, non-comma characters immediately
-    # followed by an optional space and "(". This correctly handles:
-    #   - single entries: "Atlantic salmon (Salmo salar)" → "Atlantic salmon"
-    #   - compound entries: "Tilapias (...), catfish (...)" → ["Tilapias", "catfish"]
-    #   - commas inside parens: "Trout (Salmo trutta, ...)" → ["Trout"]
-    pre_paren_segments <- stringr::str_extract_all(text, "[^(,]+(?=\\s*\\()")[[1]] |>
-      trimws() |>
-      (\(x) x[nchar(x) > 0L])()
+  # Only process descriptions with parenthetical content
+  if (!stringr::str_detect(text, "\\(")) return(NA_character_)
 
-    # Apply two-pass matching to each pre-paren text segment
-    matches <- purrr::map(pre_paren_segments, .match_common_names, lookup = lookup) |>
-      unlist() |>
-      unique()
-  }
+  # Extract all pre-paren text segments
+  pre_paren_segments <- stringr::str_extract_all(text, "[^(,]+(?=\\s*\\()")[[1]] |>
+    trimws() |>
+    (\(x) x[nchar(x) > 0L])()
+
+  # Apply head-noun matching to each pre-paren text segment
+  matches <- purrr::map(pre_paren_segments, .match_common_names, lookup = lookup) |>
+    unlist() |>
+    unique()
 
   if (length(matches) == 0L) NA_character_ else paste(matches, collapse = ";")
 }
@@ -155,28 +126,20 @@
 #' This function processes only Type A descriptions: entries where the entire
 #' text is a common name or non-animal descriptor with no parenthetical content
 #' (e.g., `"Eels"`, `"Carp"`, `"Dogfish and other sharks"`). Rows whose
-#' description contains any `(...)` are skipped and return `NA`.
+#' description contains any `(...)` are skipped and return `NA`. Use
+#' `extract_common_names_w_def()` to process Type B descriptions (those with
+#' parenthetical scientific definitions).
 #'
-#' ## Two-pass matching strategy
+#' ## Matching strategy
 #'
-#' Common names are identified against a lookup derived from `taxa_df$CommonName`
-#' using a two-pass approach:
-#'
-#' * **Pass 1 — Full-phrase match:** Full `CommonName` values are matched
-#'   against the description using case-insensitive word-boundary regex. Phrases
-#'   are tested longest-first to prefer specific matches (e.g., `"atlantic
-#'   salmon"` before `"salmon"`). Stopwords (`"nei"`, `"and"`, `"or"`, `"of"`,
-#'   `"the"`, `"in"`, `"no"`) and tokens of two characters or fewer are excluded
-#'   from the lookup before matching.
-#'
-#' * **Pass 2 — Head-noun fallback:** For text remaining after Pass 1 matches
-#'   are removed, the last word of each lookup phrase (the head noun, e.g.,
-#'   `"eel"` from `"european eel"`) is tested with plural tolerance: both the
-#'   singular form and the `+s` variant are tried (e.g., `"eel"` and `"eels"`).
-#'
+#' Common names are identified using head-noun matching against a lookup derived
+#' from `taxa_df$CommonName`. The last word of each `CommonName` phrase (the
+#' head noun, e.g., `"eel"` from `"european eel"`, `"salmon"` from `"atlantic
+#' salmon"`) is matched against the description text with case-insensitive
+#' word-boundary regex and singular/`+s` plural tolerance (e.g., `"eel"` matches
+#' `"eels"`). Stopwords (`"nei"`, `"and"`, `"or"`, `"of"`, `"the"`, `"in"`,
+#' `"no"`) and tokens of two characters or fewer are excluded from the lookup.
 #' Matched terms are returned lowercased as found in the description text.
-#' Geographic terms are retained in the lookup (e.g., `"Atlantic salmon"`,
-#' `"Norway lobsters"`, `"Alaska Pollack"`).
 #'
 #' @param df Data frame. Input data frame containing the text column to process.
 #' @param col Character. Name of the column in `df` from which to extract
@@ -188,23 +151,16 @@
 #' The input `df` with one additional character column named
 #' `<col>_com_name_wo_def` (e.g., `"hs6_desc_com_name_wo_def"` when
 #' `col = "hs6_desc"`). Each element is a semicolon-separated string of matched
-#' common names for that row (e.g., `"eels"` or `"atlantic salmon;cod"`).
+#' common names for that row (e.g., `"eels"` or `"salmon;cod"`).
 #' Rows with no matches or with parenthetical content return `NA_character_`.
 #' Returned invisibly.
 #'
 #' @note
 #' Rows where `col` is `NA` return `NA_character_` silently. Rows whose
 #' description contains any `(` are always skipped — this includes both
-#' scientific-definition parentheticals and family-name parentheticals. Use
-#' `extract_common_names()` to process those descriptions.
+#' scientific-definition parentheticals and family-name parentheticals.
 #'
-#'
-#'
-#' *Documentation generated with `claude-sonnet-4-5` using the
-#' [`roxygen2-function-documentation`](https://github.com/Seafood-Globalization-Lab/lab-genAI-toolbox/commit/3c77732cd696330c9c3489ea1eb68c52286e8d1e)
-#' skill (commit `3c77732`).*
-#'
-#' @importFrom stringr str_to_lower str_detect str_extract str_extract_all str_remove_all str_replace_all regex
+#' @importFrom stringr str_to_lower str_detect str_extract str_replace_all regex
 #' @importFrom purrr map map_chr compact
 #' @importFrom cli cli_abort
 #' @export
@@ -246,26 +202,21 @@ extract_common_names_wo_def <- function(df, col, taxa_df) {
 }
 
 
-#' Extract common names from all HS description types
+#' Extract common names from HS descriptions with parenthetical definitions
 #'
 #' Scans a text column of an HS description data frame for animal common names
-#' across all description types — both standalone descriptions and those with
-#' parenthetical scientific definitions — and returns the data frame with a new
-#' semicolon-separated character column of matched names per row.
+#' that appear before a parenthetical scientific definition and returns the data
+#' frame with a new semicolon-separated character column of matched names per row.
 #'
 #' @details
 #' ## Description types handled
 #'
-#' This function processes both HS description types:
-#'
-#' * **Type A — Standalone:** The full description text is a common name or
-#'   non-animal descriptor with no parenthetical content (e.g., `"Eels"`,
-#'   `"Dogfish and other sharks"`). The full string is scanned.
-#'
-#' * **Type B — Common name with parenthetical:** A common name precedes a
-#'   parenthetical scientific definition (e.g., `"Atlantic salmon (Salmo
-#'   salar)"`, `"Tilapias (Oreochromis spp.)"`). Only the text before the first
-#'   `(` is scanned per entry.
+#' This function processes only Type B descriptions: entries where a common name
+#' precedes a parenthetical scientific definition (e.g., `"Atlantic salmon (Salmo
+#' salar)"`, `"Tilapias (Oreochromis spp.)"`, `"Cod (Gadus morhua, ...)"`).
+#' Rows whose description contains no `(` are skipped and return `NA`. Use
+#' `extract_common_names_wo_def()` to process Type A descriptions (standalone,
+#' no parenthetical).
 #'
 #' For compound entries containing multiple `name (sciname)` units (e.g.,
 #' `"Tilapias (...), catfish (...), eels (...)"`), each pre-paren text segment
@@ -273,25 +224,17 @@ extract_common_names_wo_def <- function(df, col, taxa_df) {
 #' multi-species definitions like `"Trout (Salmo trutta, Salmo gairdneri, ...)"`)
 #' are handled correctly and do not create spurious splits.
 #'
-#' ## Two-pass matching strategy
+#' ## Matching strategy
 #'
-#' Common names are identified against a lookup derived from `taxa_df$CommonName`
-#' using a two-pass approach:
-#'
-#' * **Pass 1 — Full-phrase match:** Full `CommonName` values are matched
-#'   using case-insensitive word-boundary regex. Phrases are tested
-#'   longest-first to prefer specific matches (e.g., `"atlantic salmon"` before
-#'   `"salmon"`). Stopwords (`"nei"`, `"and"`, `"or"`, `"of"`, `"the"`, `"in"`,
-#'   `"no"`) and tokens of two characters or fewer are excluded from the lookup.
-#'
-#' * **Pass 2 — Head-noun fallback:** For text remaining after Pass 1 matches
-#'   are removed, the last word of each lookup phrase (the head noun, e.g.,
-#'   `"eel"` from `"european eel"`) is tested with plural tolerance: both the
-#'   singular form and the `+s` variant are tried (e.g., `"eel"` and `"eels"`).
-#'
-#' Matched terms are returned lowercased as found in the description text.
-#' Geographic terms are retained in the lookup (e.g., `"Atlantic salmon"`,
-#' `"Norway lobsters"`, `"Alaska Pollack"`).
+#' Common names are identified using head-noun matching against a lookup derived
+#' from `taxa_df$CommonName`. The last word of each `CommonName` phrase (the
+#' head noun, e.g., `"salmon"` from `"atlantic salmon"`, `"cod"` from
+#' `"atlantic cod"`) is matched against the pre-paren text segment with
+#' case-insensitive word-boundary regex and singular/`+s` plural tolerance (e.g.,
+#' `"tilapia"` matches `"Tilapias"`). Stopwords (`"nei"`, `"and"`, `"or"`,
+#' `"of"`, `"the"`, `"in"`, `"no"`) and tokens of two characters or fewer are
+#' excluded from the lookup. Matched terms are returned lowercased as found in
+#' the description text.
 #'
 #' @param df Data frame. Input data frame containing the text column to process.
 #' @param col Character. Name of the column in `df` from which to extract
@@ -301,26 +244,22 @@ extract_common_names_wo_def <- function(df, col, taxa_df) {
 #'
 #' @return
 #' The input `df` with one additional character column named
-#' `<col>_com_name_all` (e.g., `"hs6_desc_com_name_all"` when
+#' `<col>_com_name_w_def` (e.g., `"hs6_desc_com_name_w_def"` when
 #' `col = "hs6_desc"`). Each element is a semicolon-separated string of matched
-#' common names for that row (e.g., `"eels"` or `"tilapias;catfish;eels"`).
-#' Rows with no matches return `NA_character_`. Returned invisibly.
+#' common names for that row (e.g., `"salmon"` or `"tilapias;catfish;eels"`).
+#' Rows with no parenthetical content or no matches return `NA_character_`.
+#' Returned invisibly.
 #'
-#' @note Rows where `col` is `NA` return `NA_character_` silently. All matched
-#' terms across all pre-paren segments within a single row are deduplicated
-#' before collapsing.
+#' @note
+#' Rows where `col` is `NA` return `NA_character_` silently. All matched terms
+#' across all pre-paren segments within a single row are deduplicated before
+#' collapsing.
 #'
-#'
-#'
-#' *Documentation generated with `claude-sonnet-4-5` using the
-#' [`roxygen2-function-documentation`](https://github.com/Seafood-Globalization-Lab/lab-genAI-toolbox/commit/3c77732cd696330c9c3489ea1eb68c52286e8d1e)
-#' skill (commit `3c77732`).*
-#'
-#' @importFrom stringr str_to_lower str_detect str_extract str_extract_all str_remove_all str_replace_all regex
+#' @importFrom stringr str_to_lower str_detect str_extract str_extract_all str_replace_all regex
 #' @importFrom purrr map map_chr compact
 #' @importFrom cli cli_abort
 #' @export
-extract_common_names <- function(df, col, taxa_df) {
+extract_common_names_w_def <- function(df, col, taxa_df) {
 
   # Validate inputs --------------------------
   if (!is.data.frame(df)) {
@@ -348,9 +287,9 @@ extract_common_names <- function(df, col, taxa_df) {
   # Build lookup and extract common names for each row --------------------------
   lookup <- .build_common_name_lookup(taxa_df)
 
-  df[[paste0(col, "_com_name_all")]] <- purrr::map_chr(
+  df[[paste0(col, "_com_name_w_def")]] <- purrr::map_chr(
     df[[col]],
-    .extract_common_names_from_string_all,
+    .extract_common_names_from_string_w_def,
     lookup = lookup
   )
 

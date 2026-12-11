@@ -19,7 +19,7 @@ common names. Must be a single string naming an existing column.}
 The input \code{df} with one additional character column named
 \verb{<col>_com_name_wo_def} (e.g., \code{"hs6_desc_com_name_wo_def"} when
 \code{col = "hs6_desc"}). Each element is a semicolon-separated string of matched
-common names for that row (e.g., \code{"eels"} or \code{"atlantic salmon;cod"}).
+common names for that row (e.g., \code{"eels"} or \code{"salmon;cod"}).
 Rows with no matches or with parenthetical content return \code{NA_character_}.
 Returned invisibly.
 }
@@ -35,37 +35,24 @@ semicolon-separated character column of matched names per row.
 This function processes only Type A descriptions: entries where the entire
 text is a common name or non-animal descriptor with no parenthetical content
 (e.g., \code{"Eels"}, \code{"Carp"}, \code{"Dogfish and other sharks"}). Rows whose
-description contains any \code{(...)} are skipped and return \code{NA}.
+description contains any \code{(...)} are skipped and return \code{NA}. Use
+\code{extract_common_names_w_def()} to process Type B descriptions (those with
+parenthetical scientific definitions).
 }
 
-\subsection{Two-pass matching strategy}{
+\subsection{Matching strategy}{
 
-Common names are identified against a lookup derived from \code{taxa_df$CommonName}
-using a two-pass approach:
-\itemize{
-\item \strong{Pass 1 — Full-phrase match:} Full \code{CommonName} values are matched
-against the description using case-insensitive word-boundary regex. Phrases
-are tested longest-first to prefer specific matches (e.g., \code{"atlantic salmon"} before \code{"salmon"}). Stopwords (\code{"nei"}, \code{"and"}, \code{"or"}, \code{"of"},
-\code{"the"}, \code{"in"}, \code{"no"}) and tokens of two characters or fewer are excluded
-from the lookup before matching.
-\item \strong{Pass 2 — Head-noun fallback:} For text remaining after Pass 1 matches
-are removed, the last word of each lookup phrase (the head noun, e.g.,
-\code{"eel"} from \code{"european eel"}) is tested with plural tolerance: both the
-singular form and the \code{+s} variant are tried (e.g., \code{"eel"} and \code{"eels"}).
-}
-
+Common names are identified using head-noun matching against a lookup derived
+from \code{taxa_df$CommonName}. The last word of each \code{CommonName} phrase (the
+head noun, e.g., \code{"eel"} from \code{"european eel"}, \code{"salmon"} from \code{"atlantic salmon"}) is matched against the description text with case-insensitive
+word-boundary regex and singular/\code{+s} plural tolerance (e.g., \code{"eel"} matches
+\code{"eels"}). Stopwords (\code{"nei"}, \code{"and"}, \code{"or"}, \code{"of"}, \code{"the"}, \code{"in"},
+\code{"no"}) and tokens of two characters or fewer are excluded from the lookup.
 Matched terms are returned lowercased as found in the description text.
-Geographic terms are retained in the lookup (e.g., \code{"Atlantic salmon"},
-\code{"Norway lobsters"}, \code{"Alaska Pollack"}).
 }
 }
 \note{
 Rows where \code{col} is \code{NA} return \code{NA_character_} silently. Rows whose
 description contains any \code{(} are always skipped — this includes both
-scientific-definition parentheticals and family-name parentheticals. Use
-\code{extract_common_names()} to process those descriptions.
-
-\emph{Documentation generated with \code{claude-sonnet-4-5} using the
-\href{https://github.com/Seafood-Globalization-Lab/lab-genAI-toolbox/commit/3c77732cd696330c9c3489ea1eb68c52286e8d1e}{\verb{roxygen2-function-documentation}}
-skill (commit \verb{3c77732}).}
+scientific-definition parentheticals and family-name parentheticals.
 }
