@@ -13,7 +13,7 @@ test_that("extracts multiple family names in parens", {
   )
   result <- extract_scinames(df, "desc")
   expect_setequal(
-    result$desc_scinames[[1]],
+    strsplit(result$desc_scinames[1], ";")[[1]],
     c("Pleuronectidae", "Bothidae", "Cynoglossidae", "Soleidae", "Scophthalmidae", "Citharidae")
   )
 })
@@ -34,7 +34,7 @@ test_that("extracts multiple family names from raw text", {
   )
   result <- extract_scinames(df, "desc")
   expect_setequal(
-    result$desc_scinames[[1]],
+    strsplit(result$desc_scinames[1], ";")[[1]],
     c(
       "Bregmacerotidae", "Euclichthyidae", "Gadidae", "Macrouridae",
       "Melanonidae", "Merlucciidae", "Moridae", "Muraenolepididae"
@@ -60,8 +60,9 @@ test_that("extracts order-level name (oidea suffix) alongside binomial in paren 
     stringsAsFactors = FALSE
   )
   result <- extract_scinames(df, "desc")
-  expect_true("Holothurioidea" %in% result$desc_scinames[[1]])
-  expect_true("Stichopus japonicus" %in% result$desc_scinames[[1]])
+  scinames <- strsplit(result$desc_scinames[1], ";")[[1]]
+  expect_true("Holothurioidea" %in% scinames)
+  expect_true("Stichopus japonicus" %in% scinames)
 })
 
 
@@ -89,7 +90,7 @@ test_that("extracts comma-separated binomial list in parens", {
   )
   result <- extract_scinames(df, "desc")
   expect_setequal(
-    result$desc_scinames[[1]],
+    strsplit(result$desc_scinames[1], ";")[[1]],
     c("Gadus morhua", "Gadus ogac", "Gadus macrocephalus")
   )
 })
@@ -105,7 +106,7 @@ test_that("extracts and-joined binomial list in parens", {
   )
   result <- extract_scinames(df, "desc")
   expect_setequal(
-    result$desc_scinames[[1]],
+    strsplit(result$desc_scinames[1], ";")[[1]],
     c(
       "Salmo trutta", "Oncorhynchus mykiss", "Oncorhynchus clarki",
       "Oncorhynchus aguabonita", "Oncorhynchus gilae", "Oncorhynchus apache",
@@ -121,7 +122,7 @@ test_that("extracts binomials from multiple paren groups in one description", {
   )
   result <- extract_scinames(df, "desc")
   expect_setequal(
-    result$desc_scinames[[1]],
+    strsplit(result$desc_scinames[1], ";")[[1]],
     c("Salmo salar", "Hucho hucho")
   )
 })
@@ -158,16 +159,16 @@ test_that("returns Track 2 names only when no higher-rank suffixes are present",
   expect_equal(result$desc_scinames[[1]], "Hypophthalmichthys spp.")
 })
 
-test_that("returns character(0) when no scientific names are present", {
+test_that("returns NA when no scientific names are present", {
   df <- data.frame(desc = "Carp", stringsAsFactors = FALSE)
   result <- extract_scinames(df, "desc")
-  expect_equal(result$desc_scinames[[1]], character(0))
+  expect_equal(result$desc_scinames[1], NA_character_)
 })
 
-test_that("returns character(0) silently for NA input row", {
+test_that("returns NA silently for NA input row", {
   df <- data.frame(desc = NA_character_, stringsAsFactors = FALSE)
   expect_silent(result <- extract_scinames(df, "desc"))
-  expect_equal(result$desc_scinames[[1]], character(0))
+  expect_equal(result$desc_scinames[1], NA_character_)
 })
 
 test_that("handles multiple rows, including mixed content and NA", {
@@ -181,10 +182,10 @@ test_that("handles multiple rows, including mixed content and NA", {
     stringsAsFactors = FALSE
   )
   result <- extract_scinames(df, "desc")
-  expect_equal(result$desc_scinames[[1]], "Thunnus alalunga")
-  expect_equal(result$desc_scinames[[2]], character(0))
-  expect_equal(result$desc_scinames[[3]], character(0))
-  expect_equal(result$desc_scinames[[4]], "Rajidae")
+  expect_equal(result$desc_scinames[1], "Thunnus alalunga")
+  expect_equal(result$desc_scinames[2], NA_character_)
+  expect_equal(result$desc_scinames[3], NA_character_)
+  expect_equal(result$desc_scinames[4], "Rajidae")
 })
 
 test_that("output column name follows the <col>_scinames convention", {
@@ -193,7 +194,7 @@ test_that("output column name follows the <col>_scinames convention", {
   expect_true("hs6_desc_scinames" %in% names(result))
 })
 
-test_that("input df is unchanged except for the new list-column", {
+test_that("input df is unchanged except for the new scinames column", {
   df <- data.frame(hs6_desc = "Carp", value = 1L, stringsAsFactors = FALSE)
   result <- extract_scinames(df, "hs6_desc")
   expect_equal(result$hs6_desc, df$hs6_desc)
