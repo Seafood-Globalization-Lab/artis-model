@@ -92,10 +92,10 @@ parsing.
 }
 }
 \note{
-Descriptions are returned with original casing and punctuation,
-including trailing colons on group headings (e.g. \code{"Ornamental fish :"}).
-Downstream standardization (lowercasing, punctuation cleanup) should be
-applied by the caller.
+All description columns (\code{hs4_desc}, \code{hs5_desc}, \code{hs6_desc}) are
+lowercased before output. Original punctuation is otherwise preserved,
+including trailing colons on group headings (e.g. \code{"ornamental fish :"}).
+Further punctuation cleanup should be applied by the caller if needed.
 }
 \seealso{
 \itemize{
