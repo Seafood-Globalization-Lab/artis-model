@@ -4,7 +4,7 @@
 \alias{align_hs_desc_str}
 \title{Align HS description column structure}
 \usage{
-align_hs_desc_str(df)
+align_hs_desc_str(df, audit = FALSE)
 }
 \arguments{
 \item{df}{Data frame. Output of \code{compile_hs_descriptions()} or any data
@@ -56,13 +56,6 @@ positives when a preparation word coincidentally heads a taxa string.
 A swap is applied only when \code{.is_prep_desc(hs6_desc)} is \code{TRUE} \strong{and}
 \code{hs5_desc} is not \code{NA}.
 }
-}
-\note{
-This function is a pure, self-contained transformation with no file I/O
-side effects, designed to be used directly as a \code{tar_target()} node:
-
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{tar_target(hs_desc_aligned, align_hs_desc_str(hs_desc_filtered))
-}\if{html}{\out{</div>}}
 }
 \seealso{
 \code{\link[=compile_hs_descriptions]{compile_hs_descriptions()}}, \code{\link[=extract_scinames]{extract_scinames()}}

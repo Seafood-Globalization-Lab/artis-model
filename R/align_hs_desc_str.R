@@ -104,19 +104,13 @@ PATTERN_HIGHER_RANK_GUARD <- stringr::regex("(?:idae|inae|oidea|formes)\\b")
 #' modified in rows where a structural flip is detected. The data frame is
 #' returned visibly so `{targets}` can hash and cache it as a pipeline object.
 #'
-#' @note
-#' This function is a pure, self-contained transformation with no file I/O
-#' side effects, designed to be used directly as a `tar_target()` node:
-#' ```r
-#' tar_target(hs_desc_aligned, align_hs_desc_str(hs_desc_filtered))
-#' ```
-#'
 #' @seealso [compile_hs_descriptions()], [extract_scinames()]
 #'
 #' @importFrom stringr str_detect regex
 #' @importFrom cli cli_alert_info cli_alert_success cli_alert_warning
 #' @export
-align_hs_desc_str <- function(df) {
+# TEMP: `audit` parameter added for development inspection only — remove before release.
+align_hs_desc_str <- function(df, audit = FALSE) {
 
   # Validate inputs --------------------------
   if (!is.data.frame(df)) {
@@ -146,6 +140,12 @@ align_hs_desc_str <- function(df) {
     tmp                    <- df$hs5_desc[swap_flag]
     df$hs5_desc[swap_flag] <- df$hs6_desc[swap_flag]
     df$hs6_desc[swap_flag] <- tmp
+  }
+
+  # Audit column (temporary) --------------------------
+  # TEMP: append swap flag for development inspection; remove before release.
+  if (audit) {
+    df$swapped <- swap_flag
   }
 
   # Report --------------------------
