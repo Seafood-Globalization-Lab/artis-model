@@ -307,10 +307,10 @@
 #' * Written to `outdir/wco_hs_descriptions.csv` as a side effect.
 #' * Returned invisibly.
 #'
-#' @note Descriptions are returned with original casing and punctuation,
-#'   including trailing colons on group headings (e.g. `"Ornamental fish :"`).
-#'   Downstream standardization (lowercasing, punctuation cleanup) should be
-#'   applied by the caller.
+#' @note All description columns (`hs4_desc`, `hs5_desc`, `hs6_desc`) are
+#'   lowercased before output. Original punctuation is otherwise preserved,
+#'   including trailing colons on group headings (e.g. `"ornamental fish :"`).
+#'   Further punctuation cleanup should be applied by the caller if needed.
 #'
 #' @seealso
 #' * WCO HS nomenclature: <https://www.wcoomd.org/en/topics/nomenclature/instrument-and-tools/hs-nomenclature-2022-edition.aspx>
@@ -375,8 +375,9 @@ compile_hs_descriptions <- function(dir_path, outdir) {
     all_results[[i]] <- result
   }
 
-  # Combine and sort ----------------------------
+  # Combine, lowercase descriptions, and sort ----------------------------
   combined <- dplyr::bind_rows(all_results) %>%
+    dplyr::mutate(dplyr::across(c(hs4_desc, hs5_desc, hs6_desc), tolower)) %>%
     dplyr::arrange(hs_version, hs6)
 
   n_files  <- length(pdf_files)
