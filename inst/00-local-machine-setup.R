@@ -19,13 +19,15 @@ prod_data_type <- "FAO" # FIXIT change/combine fully with "running_sau"?
 baci_version <- "202601"
 fao_prod_version <- "2026.1.0"
 fao_pop_version <- "2026_03_09" # last update date from website
-# change this when ingesting new data with new years represented 
 max_year <- 2024
 hs_version_range <- c("HS96", "HS02", "HS07", "HS12", "HS17", "HS22")
-#local_data_path <- "/Users/theamarks/Documents/UW-SAFS/ARTIS/data"
 
 # Regex to filter to ARTIS-relevant HS codes (chapter 03, 05/0511, 16/1604/1605, 23/2301)
-artis_hs_regex <- "^03[0-9]{4}$|^160[45][0-9]{2}$|^051191$|^230120$|^1504[0-9]{2}$"
+# code ^051191$ not retained because it is treated as a co-product - krill is used within this code (Not in the US), might be important for fishmeal production
+#artis_hs_regex <- "^03[0-9]{4}$|^160[45][0-9]{2}$|^230120$|^1504[0-9]{2}$"
+
+# AM 206-12-17 attempt - aquatic resources regex pattern: 
+artis_hs_regex <- "^03[0-9]{4}$|^1504[0-9]{2}$|^160[45][0-9]{2}$|^2301[0-9]{2}$"
 
 # 01-clean-model-inputs parameters --------------------------------
 # Model Mode for 01-clean-model-inputs - TRUE for SAU; FALSE for FAO

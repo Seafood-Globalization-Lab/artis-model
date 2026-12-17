@@ -8,8 +8,8 @@ detect_coproducts(df)
 }
 \arguments{
 \item{df}{Data frame. Output of \code{\link[=compile_hs_descriptions]{compile_hs_descriptions()}} or any data
-frame containing at minimum the columns \code{hs_version}, \code{hs6}, \code{hs4_desc},
-\code{hs5_desc}, and \code{hs6_desc}.}
+frame containing at minimum the columns \code{hs_version}, \code{hs6}, \code{hs5_desc},
+and \code{hs6_desc}.}
 }
 \value{
 A data frame with the same columns as \code{df}, containing only the rows
@@ -30,21 +30,25 @@ Co-products are fisheries-derived commodities that are not the fish taxa
 themselves. ARTIS excludes them from taxa extraction and taxa matching.
 Examples by HS chapter:
 \itemize{
-\item \strong{Chapter 03} — livers, roes, milt, offal, swim bladders
+\item \strong{Chapter 03} — livers, roes, milt, offal, swim bladders; flours, meals,
+and pellets of fish and aquatic invertebrates
 \item \strong{Chapter 15} — fish oils and fish fats
-\item \strong{Chapter 23} — fish meal, fish flour, fish pellets, fish waste
+\item \strong{Chapter 23} — flours, meals, and pellets for animal feed
 \item \strong{Across chapters} — surimi, shark fins (traded separately)
 }
 }
 
 \subsection{Detection strategy}{
 
-For each row, \code{hs4_desc}, \code{hs5_desc}, and \code{hs6_desc} are concatenated into a
-single string. The internal helper \code{.is_coproduct_desc()} then applies a
-whole-word, case-insensitive match against \code{COPRODUCT_KEYWORDS}. A row is
-flagged when any keyword matches. The keyword list is intentionally
-conservative; the returned reference table is designed for manual review and
-refinement at each new data ingestion cycle.
+For each row, \code{hs5_desc} and \code{hs6_desc} are concatenated into a single
+string (\code{hs4_desc} is excluded — it carries broad chapter-level text that
+produces false positives). The helper \code{.is_coproduct_desc()} applies a
+case-insensitive match against \code{COPRODUCT_KEYWORDS}. Before matching,
+exclusion clauses are stripped from the combined text so that primary-product
+descriptions that explicitly name an absent co-product (e.g. "smoked fish,
+other than edible fish offal") are not falsely flagged. The keyword list is
+intentionally conservative; the returned reference table is designed for
+manual review and refinement at each new data ingestion cycle.
 }
 
 \subsection{Targets-compatible design}{

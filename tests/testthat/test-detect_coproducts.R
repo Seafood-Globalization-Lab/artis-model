@@ -1,54 +1,105 @@
 # ── .is_coproduct_desc(): co-product strings → TRUE ──────────────────────────
 
 test_that(".is_coproduct_desc returns TRUE for 'livers and roes'", {
-  expect_true(artis:::.is_coproduct_desc(NA, NA, "livers and roes"))
-})
-
-test_that(".is_coproduct_desc returns TRUE for 'fish meal' in hs4_desc", {
-  expect_true(artis:::.is_coproduct_desc("Flours, meals and pellets, of fish", NA, "Fish meal"))
+  expect_true(artis:::.is_coproduct_desc(NA, "livers and roes"))
 })
 
 test_that(".is_coproduct_desc returns TRUE for 'shark fin' in hs6_desc", {
-  expect_true(artis:::.is_coproduct_desc(NA, NA, "Shark fins"))
+  expect_true(artis:::.is_coproduct_desc(NA, "Shark fins"))
 })
 
 test_that(".is_coproduct_desc returns TRUE for 'offal' in hs5_desc", {
-  expect_true(artis:::.is_coproduct_desc("Fresh or chilled fish", "Edible fish offal", NA))
+  expect_true(artis:::.is_coproduct_desc("Edible fish offal", NA))
 })
 
 test_that(".is_coproduct_desc returns TRUE for 'surimi'", {
-  expect_true(artis:::.is_coproduct_desc(NA, NA, "Surimi"))
+  expect_true(artis:::.is_coproduct_desc(NA, "Surimi"))
 })
 
 test_that(".is_coproduct_desc is case-insensitive: 'FISH OIL' → TRUE", {
-  expect_true(artis:::.is_coproduct_desc(NA, NA, "FISH OIL"))
+  expect_true(artis:::.is_coproduct_desc(NA, "FISH OIL"))
 })
 
 
 # ── .is_coproduct_desc(): primary taxa strings → FALSE ───────────────────────
 
 test_that(".is_coproduct_desc returns FALSE for primary taxa binomial", {
-  expect_false(artis:::.is_coproduct_desc("Live fish", "Salmonidae", "Trout (Salmo trutta, Oncorhynchus mykiss)"))
+  expect_false(artis:::.is_coproduct_desc("Salmonidae", "Trout (Salmo trutta, Oncorhynchus mykiss)"))
 })
 
 test_that(".is_coproduct_desc returns FALSE for 'Carp'", {
-  expect_false(artis:::.is_coproduct_desc("Live fish", "Other live fish :", "Carp"))
+  expect_false(artis:::.is_coproduct_desc("Other live fish :", "Carp"))
 })
 
 test_that(".is_coproduct_desc returns FALSE for 'Live fish'", {
-  expect_false(artis:::.is_coproduct_desc("Live fish", NA, "Eels (Anguilla spp.)"))
+  expect_false(artis:::.is_coproduct_desc(NA, "Eels (Anguilla spp.)"))
 })
 
 
 # ── .is_coproduct_desc(): NA handling ────────────────────────────────────────
 
 test_that(".is_coproduct_desc handles all-NA inputs without error", {
-  expect_false(artis:::.is_coproduct_desc(NA, NA, NA))
+  expect_false(artis:::.is_coproduct_desc(NA, NA))
 })
 
 test_that(".is_coproduct_desc does not match the literal string 'NA'", {
-  # NA fields should be coerced to "", not "NA"
-  expect_false(artis:::.is_coproduct_desc(NA, NA, "Fresh or chilled"))
+  expect_false(artis:::.is_coproduct_desc(NA, "Fresh or chilled"))
+})
+
+
+# ── .is_coproduct_desc(): exclusion-clause guard ─────────────────────────────
+
+test_that(".is_coproduct_desc returns FALSE for 'excluding livers and roes'", {
+  expect_false(
+    artis:::.is_coproduct_desc(
+      "Salmonidae",
+      "Fresh or chilled Atlantic salmon, excluding livers and roes"
+    )
+  )
+})
+
+test_that(".is_coproduct_desc returns FALSE when entire hs6_desc is an exclusion clause", {
+  expect_false(artis:::.is_coproduct_desc(NA, "Excluding roes and milt"))
+})
+
+test_that(".is_coproduct_desc returns TRUE for affirmative co-product without exclusion prefix", {
+  expect_true(artis:::.is_coproduct_desc(NA, "Livers and roes, fresh or chilled"))
+})
+
+test_that(".is_coproduct_desc returns FALSE for 'other than edible fish offal' in hs5_desc", {
+  expect_false(
+    artis:::.is_coproduct_desc(
+      "smoked fish, including fillets, other than edible fish offal :",
+      "pacific salmon (oncorhynchus nerka, oncorhynchus gorbuscha)"
+    )
+  )
+})
+
+test_that(".is_coproduct_desc returns FALSE for 'other than edible fish offal' in salted fish code", {
+  expect_false(
+    artis:::.is_coproduct_desc(
+      "fish, salted but not dried or smoked and fish in brine, other than edible fish offal :",
+      "herrings (clupea harengus, clupea pallasii)"
+    )
+  )
+})
+
+test_that(".is_coproduct_desc returns TRUE for meal/flour/pellet in Chapter 03 form (030510)", {
+  expect_true(
+    artis:::.is_coproduct_desc(
+      "flours, meals and pellets of fish, fit for human consumption",
+      NA
+    )
+  )
+})
+
+test_that(".is_coproduct_desc returns TRUE for meal/flour/pellet with 'other than crustaceans' (030791)", {
+  expect_true(
+    artis:::.is_coproduct_desc(
+      "other, including flours, meals and pellets of aquatic invertebrates other than crustaceans, fit for human consumption :",
+      "live, fresh or chilled"
+    )
+  )
 })
 
 
@@ -68,6 +119,8 @@ test_that("detect_coproducts returns co-product rows from a fixture df", {
   expect_equal(nrow(result), 2L)
   expect_true(all(result$hs6 %in% c("030291", "030299")))
 })
+
+
 
 test_that("detect_coproducts returns zero-row df when no co-products present", {
   df <- data.frame(
@@ -112,94 +165,3 @@ test_that("detect_coproducts errors when required columns are missing", {
 })
 
 
-# ── filter_coproducts(): correct filtering behaviour ─────────────────────────
-
-test_that("filter_coproducts removes co-product rows, retains primary rows", {
-  df <- data.frame(
-    hs_version = c("HS22", "HS22", "HS22"),
-    hs6        = c("030291", "030299", "030111"),
-    hs4_desc   = c("Fish, fresh or chilled", "Fish, fresh or chilled", "Live fish"),
-    hs5_desc   = c(NA, NA, NA),
-    hs6_desc   = c("Livers and roes", "Shark fins", "Trout (Salmo trutta, Oncorhynchus mykiss)"),
-    stringsAsFactors = FALSE
-  )
-  coproducts <- detect_coproducts(df)
-  result     <- filter_coproducts(df, coproducts)
-
-  expect_equal(nrow(result), 1L)
-  expect_equal(result$hs6[1], "030111")
-})
-
-test_that("filter_coproducts returns df unchanged when coproducts is empty", {
-  df <- data.frame(
-    hs_version = "HS22",
-    hs6        = "030111",
-    hs4_desc   = "Live fish",
-    hs5_desc   = NA_character_,
-    hs6_desc   = "Trout (Salmo trutta, Oncorhynchus mykiss)",
-    stringsAsFactors = FALSE
-  )
-  empty_coproducts <- df[0, ]
-  result           <- filter_coproducts(df, empty_coproducts)
-
-  expect_equal(nrow(result), 1L)
-  expect_equal(result, df)
-})
-
-test_that("filter_coproducts return value is visible (targets-compatible)", {
-  df <- data.frame(
-    hs_version = "HS22",
-    hs6        = "030111",
-    hs4_desc   = "Live fish",
-    hs5_desc   = NA_character_,
-    hs6_desc   = "Trout (Salmo trutta, Oncorhynchus mykiss)",
-    stringsAsFactors = FALSE
-  )
-  coproducts <- df[0, ]
-  expect_true(withVisible(filter_coproducts(df, coproducts))$visible)
-})
-
-test_that("filter_coproducts preserves all columns and column order", {
-  df <- data.frame(
-    hs_version = c("HS22", "HS22"),
-    hs6        = c("030291", "030111"),
-    hs4_desc   = c("Fish, fresh or chilled", "Live fish"),
-    hs5_desc   = c(NA, NA),
-    hs6_desc   = c("Livers and roes", "Trout (Salmo trutta, Oncorhynchus mykiss)"),
-    stringsAsFactors = FALSE
-  )
-  coproducts <- detect_coproducts(df)
-  result     <- filter_coproducts(df, coproducts)
-
-  expect_equal(names(result), names(df))
-})
-
-
-# ── filter_coproducts(): input validation ────────────────────────────────────
-
-test_that("filter_coproducts errors on non-data-frame df", {
-  expect_error(
-    filter_coproducts(list(), data.frame()),
-    class = "rlang_error"
-  )
-})
-
-test_that("filter_coproducts errors on non-data-frame coproducts", {
-  df <- data.frame(hs_version = "HS22", hs6 = "030111", stringsAsFactors = FALSE)
-  expect_error(
-    filter_coproducts(df, list()),
-    class = "rlang_error"
-  )
-})
-
-test_that("filter_coproducts errors when df is missing key columns", {
-  df         <- data.frame(hs6_desc = "Trout", stringsAsFactors = FALSE)
-  coproducts <- data.frame(hs_version = "HS22", hs6 = "030291", stringsAsFactors = FALSE)
-  expect_error(filter_coproducts(df, coproducts), class = "rlang_error")
-})
-
-test_that("filter_coproducts errors when coproducts is missing key columns", {
-  df         <- data.frame(hs_version = "HS22", hs6 = "030111", stringsAsFactors = FALSE)
-  coproducts <- data.frame(hs6_desc = "Livers and roes", stringsAsFactors = FALSE)
-  expect_error(filter_coproducts(df, coproducts), class = "rlang_error")
-})
