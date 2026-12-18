@@ -4,25 +4,15 @@
 \alias{clean_prod_data}
 \title{Clean and harmonize raw FAO or SAU production data}
 \usage{
-clean_prod_data(
-  prod_data,
-  prod_data_source = "FAO",
-  datadir = NULL,
-  SAU_sci_2_common = NA
-)
+clean_prod_data(prod_data, prod_data_source = "FAO", SAU_sci_2_common = NA)
 }
 \arguments{
 \item{prod_data}{Data frame. Rebuilt production data (FAO or SAU).}
 
 \item{prod_data_source}{Character. One of \code{"FAO"} or \code{"SAU"}.}
 
-\item{datadir}{Character or \code{NULL}. Directory containing the SAU
-sci-to-common name CSV. Required when \code{prod_data_source == "SAU"},
-ignored otherwise.}
-
-\item{SAU_sci_2_common}{Character or \code{NA}. Filename (relative to \code{datadir})
-of the SAU scientific → common name mapping CSV
-(e.g. \code{"TaxonFunctionalCommercial_Clean.csv"}). Used only when
+\item{path_SAU_sci_2_common}{Character or \code{NA}. Filepath
+of the SAU scientific → common name mapping CSV. Used only when
 \code{prod_data_source == "SAU"}.}
 }
 \value{

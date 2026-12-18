@@ -6,10 +6,10 @@
 #' @param parent_outdir Character string. Path to the local
 #'   \code{fishbase_sealifebase_[snapshot]} directory containing raw CSV files.
 #'
-#' @return Invisibly returns \code{NULL}. Writes cleaned CSV files to \code{fb_slb_dir}.
+#' @return Invisibly returns \code{NULL}. Writes cleaned CSV files to \code{parent_outdir}.
 #'
 #' @details
-#' Reads raw files from \code{fb_slb_dir} and writes the following cleaned outputs
+#' Reads raw files from \code{parent_outdir} and writes the following cleaned outputs
 #' to the same directory:
 #' \itemize{
 #'   \item \code{fb_taxa_info.csv}, \code{slb_taxa_info.csv} — cleaned taxonomic classification
@@ -22,31 +22,26 @@
 
 clean_fb_slb_data <- function(parent_outdir) {
 
-  # Find latest existing fb slb data folder
-  fb_slb_dir <- list.dirs(parent_outdir, full.names = TRUE, recursive = FALSE) %>%
-    stringr::str_subset("fishbase_sealifebase_") %>%
-    sort(decreasing = TRUE) %>%
-    .[1]
 
-  # Check if fb_slb_dir is valid
-  if (is.na(fb_slb_dir)) {
+  # Check if parent_outdir is valid
+  if (is.na(parent_outdir)) {
     cli::cli_abort(c(
-      "x" = "No fishbase_sealifebase directory found in {.file {path_fb_slb}}",
+      "x" = "No fishbase_sealifebase directory found in {.file {parent_outdir}}",
       "i" = "Set {.code need_new_fb_slb = TRUE} in {.file 00-local-machine-setup.R} to download new data",
       "i" = "OR ensure a fishbase_sealifebase_* directory exists"
     ))
   } 
-  if (dir.exists(fb_slb_dir)) {
-    cli::cli_alert_success("Using existing FB and SLB data in {.file {fb_slb_dir}}}")
+  if (dir.exists(parent_outdir)) {
+    cli::cli_alert_success("Using existing FB and SLB data in {.file {parent_outdir}}}")
   }
 
   # Get snapshot version from existing data folder
-  snapshot <- sub(".*_(\\d+\\.\\d+)$", "\\1", basename(fb_slb_dir))
+  snapshot <- sub(".*_(\\d+\\.\\d+)$", "\\1", basename(parent_outdir))
 
   # Taxonomic classification ---------------------------------------------------------------------
 
-  fb_raw <- fread(file.path(fb_slb_dir, "fb_taxa_raw.csv"), data.table = FALSE)
-  slb_raw <- fread(file.path(fb_slb_dir, "slb_taxa_raw.csv"), data.table = FALSE)
+  fb_raw <- fread(file.path(parent_outdir, "fb_taxa_raw.csv"), data.table = FALSE)
+  slb_raw <- fread(file.path(parent_outdir, "slb_taxa_raw.csv"), data.table = FALSE)
   
   fb_clean <- artis::clean_fb_slb_taxa(
     the_df = fb_raw,
@@ -59,14 +54,14 @@ clean_fb_slb_data <- function(parent_outdir) {
     the_server = "sealifebase"
   )
   
-  fwrite(fb_clean, file.path(fb_slb_dir, "fb_taxa_info.csv"), row.names = FALSE, na = "NA")
-  fwrite(slb_clean, file.path(fb_slb_dir, "slb_taxa_info.csv"), row.names = FALSE, na = "NA")
+  fwrite(fb_clean, file.path(parent_outdir, "fb_taxa_info.csv"), row.names = FALSE, na = "NA")
+  fwrite(slb_clean, file.path(parent_outdir, "slb_taxa_info.csv"), row.names = FALSE, na = "NA")
 
 
   # Synonyms ---------------------------------------------------------------
 
-  fb_synonyms_raw <- fread(file.path(fb_slb_dir, "fb_synonyms_raw.csv"), data.table = FALSE)
-  slb_synonyms_raw <- fread(file.path(fb_slb_dir, "slb_synonyms_raw.csv"), data.table = FALSE)
+  fb_synonyms_raw <- fread(file.path(parent_outdir, "fb_synonyms_raw.csv"), data.table = FALSE)
+  slb_synonyms_raw <- fread(file.path(parent_outdir, "slb_synonyms_raw.csv"), data.table = FALSE)
 
   # Cleaning synonym information to use as translation tables
   fb_synonyms_clean <- artis::clean_fb_slb_synonyms(
@@ -78,14 +73,14 @@ clean_fb_slb_data <- function(parent_outdir) {
     the_snapshot = snapshot,
     the_server = "sealifebase")
   
-  fwrite(fb_synonyms_clean, file.path(fb_slb_dir, "fb_synonyms_clean.csv"), row.names = FALSE)
-  fwrite(slb_synonyms_clean, file.path(fb_slb_dir, "slb_synonyms_clean.csv"), row.names = FALSE)
+  fwrite(fb_synonyms_clean, file.path(parent_outdir, "fb_synonyms_clean.csv"), row.names = FALSE)
+  fwrite(slb_synonyms_clean, file.path(parent_outdir, "slb_synonyms_clean.csv"), row.names = FALSE)
 
 
   # Aquarium ---------------------------------------------------------------
 
-  fb_species_raw <- fread(file.path(fb_slb_dir, "fb_species_raw.csv"), data.table = FALSE)
-  slb_species_raw <- fread(file.path(fb_slb_dir, "slb_species_raw.csv"), data.table = FALSE)
+  fb_species_raw <- fread(file.path(parent_outdir, "fb_species_raw.csv"), data.table = FALSE)
+  slb_species_raw <- fread(file.path(parent_outdir, "slb_species_raw.csv"), data.table = FALSE)
 
   # Clean fb and slb species data to include only aquarium data
   fb_aquarium_clean <- fb_species_raw %>%
@@ -102,13 +97,13 @@ clean_fb_slb_data <- function(parent_outdir) {
     distinct() %>%
     mutate(across(where(is.character), ~na_if(., "")))
   
-  fwrite(fb_aquarium_clean, file.path(fb_slb_dir, "fb_aquarium.csv"), row.names = FALSE)
-  fwrite(slb_aquarium_clean, file.path(fb_slb_dir, "slb_aquarium.csv"), row.names = FALSE)
+  fwrite(fb_aquarium_clean, file.path(parent_outdir, "fb_aquarium.csv"), row.names = FALSE)
+  fwrite(slb_aquarium_clean, file.path(parent_outdir, "slb_aquarium.csv"), row.names = FALSE)
 
 # Common names -----------------------------------------------------------
 
-  fb_common_raw <- fread(file.path(fb_slb_dir, "fb_common_raw.csv"), data.table = FALSE)
-  fb_common_raw <- fread(file.path(fb_slb_dir, "slb_common_raw.csv"), data.table = FALSE)
+  fb_common_raw <- fread(file.path(parent_outdir, "fb_common_raw.csv"), data.table = FALSE)
+  fb_common_raw <- fread(file.path(parent_outdir, "slb_common_raw.csv"), data.table = FALSE)
   
 # Clean common to scientific names translation tables
   fb_common_clean <- fb_common_raw %>%
@@ -141,9 +136,9 @@ clean_fb_slb_data <- function(parent_outdir) {
     rename(SciName = Species, CommonName = ComName, spec_code = SpecCode) %>%
     distinct()
   
-  fwrite(fb_common_clean, file.path(fb_slb_dir, "fb_common_to_sci.csv"), row.names = FALSE)
-  fwrite(slb_common_clean, file.path(fb_slb_dir, "slb_common_to_sci.csv"), row.names = FALSE)
+  fwrite(fb_common_clean, file.path(parent_outdir, "fb_common_to_sci.csv"), row.names = FALSE)
+  fwrite(slb_common_clean, file.path(parent_outdir, "slb_common_to_sci.csv"), row.names = FALSE)
 
   # file directory
-  return(fb_slb_dir)
+  return(parent_outdir)
 }

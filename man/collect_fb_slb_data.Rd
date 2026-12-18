@@ -7,29 +7,34 @@
 collect_fb_slb_data(parent_outdir)
 }
 \arguments{
-\item{parent_outdir}{Character string. Path to the parent directory where the
-timestamped fishbase_sealifebase_\verb{[database snapshot release]} folder will be created.}
+\item{parent_outdir}{Character. Path to the parent directory where the
+versioned \code{fishbase_sealifebase_[snapshot]} folder will be created.}
 }
 \value{
-Character string. Path to the created output directory containing
+Character. Path to the created output directory.
 }
 \description{
 Downloads and writes taxonomic, synonym, species, and common name data from
-FishBase and SeaLifeBase database snapshots maintained by rfishbase (https://github.com/ropensci/rfishbase).
-Creates a timestamped directory with cleaned
-datasets for use in taxonomic classification workflows.
+FishBase and SeaLifeBase database snapshots maintained by rfishbase
+(\url{https://github.com/ropensci/rfishbase}). Creates a versioned directory
+with raw datasets for use in taxonomic classification workflows.
 }
 \details{
-The function creates the following files in a versioned subdirectory:
+The function creates the following files in a versioned subdirectory named
+\code{fishbase_sealifebase_[snapshot]}:
 \itemize{
-\item fb_taxa_raw.csv, slb_taxa_raw.csv - Taxonomic classification data
-\item fb_synonyms_raw.csv, slb_synonyms_raw.csv - Raw synonym data
-\item fb_species_raw.csv, slb_species_raw.csv - Raw species information
-\item fb_common_raw.csv, slb_common_raw.csv - Raw common name data
+\item \code{fb_taxa_raw.csv}, \code{slb_taxa_raw.csv} — taxonomic classification data
+\item \code{fb_synonyms_raw.csv}, \code{slb_synonyms_raw.csv} — synonym data
+\item \code{fb_species_raw.csv}, \code{slb_species_raw.csv} — species information
+\item \code{fb_common_raw.csv}, \code{slb_common_raw.csv} — common name data
 }
 }
 \note{
-This function requires internet access to download data from FishBase
-and SeaLifeBase APIs. The SeaLifeBase common names table may require manual
+Requires internet access to download data from the FishBase and
+SeaLifeBase APIs. The SeaLifeBase common names table may require manual
 download if API access fails.
+
+\emph{Documentation generated with \code{claude-sonnet-4-6} using the
+\href{https://github.com/Seafood-Globalization-Lab/lab-genAI-toolbox/commit/6e040e1536d22424a2e776745471aacf9127a92b}{\verb{roxygen2-function-documentation}}
+skill (commit \verb{6e040e1}).}
 }

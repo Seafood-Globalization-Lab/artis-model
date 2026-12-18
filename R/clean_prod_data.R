@@ -12,12 +12,8 @@
 #'
 #' @param prod_data Data frame. Rebuilt production data (FAO or SAU).
 #' @param prod_data_source Character. One of `"FAO"` or `"SAU"`.
-#' @param datadir Character or `NULL`. Directory containing the SAU
-#'   sci-to-common name CSV. Required when `prod_data_source == "SAU"`,
-#'   ignored otherwise.
-#' @param SAU_sci_2_common Character or `NA`. Filename (relative to `datadir`)
-#'   of the SAU scientific → common name mapping CSV
-#'   (e.g. `"TaxonFunctionalCommercial_Clean.csv"`). Used only when
+#' @param path_SAU_sci_2_common Character or `NA`. Filepath 
+#'   of the SAU scientific → common name mapping CSV. Used only when
 #'   `prod_data_source == "SAU"`.
 #'
 #' @return A data frame (`prod_ts`) with cleaned production time-series data
@@ -33,7 +29,6 @@
 clean_prod_data <- function(
   prod_data,
   prod_data_source = "FAO",
-  datadir = NULL,
   SAU_sci_2_common = NA
 ) {
 
@@ -143,7 +138,7 @@ clean_prod_data <- function(
       ) 
 
     sci_2_common <- fread(
-      file.path(datadir, SAU_sci_2_common),
+      file.path(path_SAU_sci_2_common),
       stringsAsFactors = FALSE,
       data.table = FALSE
     ) %>%

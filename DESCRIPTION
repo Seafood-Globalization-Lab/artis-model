@@ -43,6 +43,7 @@ Imports:
     glue,
     magrittr,
     parallel,
+    purrr,
     qs2,
     readxl,
     reticulate,
@@ -51,6 +52,7 @@ Imports:
     stringr,
     tibble,
     tidyr,
+    tools,
     utils
 Suggests: 
     testthat (>= 3.0.0)
