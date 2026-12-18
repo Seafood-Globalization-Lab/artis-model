@@ -51,5 +51,5 @@ setup_artis_dirs <- function(dirs) {
     )
   }
 
-  return(dirs)
+  return(dirs_created)
 }
