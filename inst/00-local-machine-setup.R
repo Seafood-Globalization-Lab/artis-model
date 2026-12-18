@@ -26,8 +26,9 @@ hs_version_range <- c("HS96", "HS02", "HS07", "HS12", "HS17", "HS22")
 # code ^051191$ not retained because it is treated as a co-product - krill is used within this code (Not in the US), might be important for fishmeal production
 #artis_hs_regex <- "^03[0-9]{4}$|^160[45][0-9]{2}$|^230120$|^1504[0-9]{2}$"
 
+# FIXIT: rename this probably to artis_hs_regex_aquatic or something more descriptive - this is the regex used to filter out aquatic resources from the full hs_desc data frame
 # AM 206-12-17 attempt - aquatic resources regex pattern: 
-artis_hs_regex <- "^03[0-9]{4}$|^1504[0-9]{2}$|^160[45][0-9]{2}$|^2301[0-9]{2}$"
+artis_hs_regex <- "^03[0-9]{4}$|^051191$|^1504[0-9]{2}$|^160[45][0-9]{2}$|^230120$"
 
 # 01-clean-model-inputs parameters --------------------------------
 # Model Mode for 01-clean-model-inputs - TRUE for SAU; FALSE for FAO
@@ -67,6 +68,7 @@ path_sau_prod_raw <- file.path(path_data_storage, "sau-production")
 path_fao_pop_raw <- file.path(path_data_storage, "fao-annual-population", glue::glue("Population_E_All_Data_{fao_pop_version}"))
 path_fb_slb_raw <- file.path(path_data_storage, "fishbase-sealifebase")
 path_comtrade_raw <- file.path(path_data_storage, "un-comtrade")
+path_wco_data <- file.path(path_data_storage, "wco-hs-nomenclature")
 
 #path_hs_codes_raw <- file.path(path_comtrade_raw, "hs-codes-descriptions")
 path_EUMOFA <- file.path(path_data_storage, "EUMOFA")

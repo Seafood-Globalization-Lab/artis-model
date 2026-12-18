@@ -22,22 +22,15 @@ COPRODUCT_KEYWORDS <- c(
   "milt",
   "offal",
   "swim bladder",
-  # Reduction products (chapters 03 and 23) — flours, meals, and pellets of
-  # fish and aquatic invertebrates, whether for human consumption (chapter 03)
-  # or animal feed (chapter 23).
-  "meal",
-  "flour",
-  "pellet",
   # Oils and fats (chapter 15)
-  "fish oil",
-  "fish fat",
-  # Processed intermediates
-  "surimi",
+  "oil",
+  "fat",
   # Fins traded separately from the whole fish
   "shark fin",
   # Other co-products
   "caviar"
 )
+
 
 
 # Internal helpers --------------------------
