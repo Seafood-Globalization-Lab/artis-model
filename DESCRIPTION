@@ -43,6 +43,8 @@ Imports:
     glue,
     magrittr,
     parallel,
+    pdftools,
+    purrr,
     qs2,
     readxl,
     reticulate,
