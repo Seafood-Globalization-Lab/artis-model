@@ -1,0 +1,56 @@
+name: pixi-install
+
+on:
+  push:
+    branches: [feature/pixi]
+  workflow_dispatch:
+   
+
+jobs:
+  pixi-install:
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Miniconda
+        uses: conda-incubator/setup-miniconda@v4
+        with:
+          miniconda-version: "latest"
+          auto-activate-base: true
+      
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: latest
+          cache: true
+
+      - name: Run install-extras
+        run: pixi run install-extras
+        
+      - name: Run install
+        run: pixi run install
+        
+      - name: Run py-check
+        run: pixi run py-check
+        
+      - name: Run setup
+        run: pixi run setup
+        
+      - name: Run check
+        run: pixi run check
+
+      - name: Run tests
+        run: pixi run test
+
+      - name: Run clean-inputs
+        run: pixi run clean-inputs
+      
+        
+
+      
