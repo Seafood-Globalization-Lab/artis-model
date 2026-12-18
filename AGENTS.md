@@ -64,6 +64,15 @@ See `.lab-genAI-toolbox/AGENTS.md` for skill routing and access instructions.
 - "sciname" is a data column throughout ARTIS that refers to scientific names at any taxonomic classification rank
 
 ## Plan Mode
+
+### New plans
 - name plan file names following this convention: `plan_<yyyy_mm_dd>_<quick_description_of_work>_.md`
 - save plan file to the `.posit/assistant/plans/` directory
-- Ask user if this plan corresponds with a GitHub issue - if yes, document in the contents of the plan document. 
+- Ask user if this plan corresponds with a GitHub issue - if yes, document in the contents of the plan document.
+
+### Patching or updating existing plans
+When a user asks to update, amend, or patch an existing plan (rather than start a new one):
+- Edit the original plan file in place — do not create a new plan file.
+- Add a dated amendment note at the top of the affected section or at the end of the document, e.g.: `> Updated 2026-12-17: <brief description of change>`
+- Do not duplicate unchanged content — only record what changed and why.
+- Keep the original plan's filename; do not rename it.
